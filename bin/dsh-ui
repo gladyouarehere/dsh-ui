@@ -1,0 +1,19 @@
+#!/usr/bin/env -S sbcl --script
+;;;; The script's true path, not the caller's working directory, locates ASDF files.
+
+(require :asdf)
+(unless (asdf:find-system :cffi nil)
+  (let ((setup (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname))))
+    (when (probe-file setup) (load setup))))
+
+(handler-case
+    (let ((root (uiop:pathname-parent-directory-pathname
+                 (uiop:pathname-directory-pathname *load-truename*))))
+      (dolist (name '("infinity-ui.asd" "dsh-ui-sdk.asd" "dsh-ui-live.asd" "dsh-ui.asd"))
+        (asdf:load-asd (merge-pathnames name root)))
+      (asdf:load-system :dsh-ui))
+  (error (condition)
+    (format *error-output* "dsh-ui: ~A~%" condition)
+    (uiop:quit 1)))
+
+(uiop:quit (dsh-ui:main (uiop:command-line-arguments)))
